@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUDUS Gaming Lounge</title>
+<meta name="claude:search" content="A website demo for LUDUS Gaming Lounge, a cozy four-PC gaming cafe. Visitors see live prices and a happy-hour countdown, then book on an interactive floor plan of the room: bean bag PCs on the left, sofa PCs on the right, availability that changes with the chosen time, a walking route from the entrance, and a ticket for each seat. Warm late-night palette of cream, charcoal, cobalt and tangerine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Russo+One&family=Michroma&display=swap" rel="stylesheet">
+<style>
+/* VOICE a small, warm late-night lounge run by people who play; specific, never salesy
+   IDEA the room itself: a hand-drawn floor plan you walk into, with a ticket stub for every seat
+   PICTURE the lounge at night (hero) and the live floor plan (booking), both drawn to the real layout
+   COLOUR cream paper, warm charcoal, LUDUS cobalt for the brand, tangerine for "yours"
+   TYPE Big Shoulders Display (condensed, arcade-cabinet energy) + Instrument Sans + JetBrains Mono for live data
+   LAYOUT paper and night bands alternate; booking is map left, controls and tickets right; phones stack map, timeline, controls */
+:root{color-scheme:dark;--bg:#13110f;--panel:#1b1815;--panel2:#231f1b;--line:#352e27;--paper:#f1e7d6;--paper2:#e8dcc7;--ink:#17130f;--mute:#a6988a;--muteInk:#6a5d50;--cob:#3f5cff;--cobL:#93a5ff;--tang:#ff6a2b;--tangD:#c94f1c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:900;line-height:.98;letter-spacing:.005em;margin:0;text-wrap:balance}
+h2{font-size:clamp(40px,5.6vw,68px)}
+h3{font-size:26px;font-weight:700}
+a{color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.band{padding-block:clamp(48px,6vw,96px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.paper{background:var(--paper);color:var(--ink)}
+.lead{max-width:58ch;margin:14px 0 0;font-size:17px;color:var(--mute)}
+.paper .lead{color:var(--muteInk)}
+body::before{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border:0;border-radius:4px;font:700 16px "Instrument Sans",sans-serif;text-decoration:none;cursor:pointer;transition:transform .15s ease-out,background .2s,box-shadow .2s}
+.btn:active{transform:scale(.96)!important}
+.btn.t{background:var(--tang);color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.btn.t:hover{background:#ff8452}
+.btn.o{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+:focus-visible{outline:3px solid var(--tang);outline-offset:3px}
+/* HUD + nav */
+.hud{background:#0b0a09;color:var(--mute);font:500 13px "JetBrains Mono",monospace;padding:7px max(5vw,16px);display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center}
+.hud b{color:var(--paper)}
+.live{color:var(--tang);display:inline-flex;align-items:center;gap:7px;font-weight:700}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tang)}
+.sep{opacity:.3}
+nav{position:sticky;top:0;z-index:40;background:rgba(19,17,15,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px)}
+.mark{text-decoration:none;display:grid;line-height:1;color:var(--paper)}
+.mark b{font:400 25px "Russo One",sans-serif;letter-spacing:.04em}
+.mark span{font:400 8px Michroma,sans-serif;letter-spacing:.44em;margin-top:3px;color:var(--mute)}
+.links{display:flex;gap:4px 24px;flex-wrap:wrap;margin-left:auto}
+.links a{text-decoration:none;color:var(--mute);font-weight:600;padding:8px 0}
+.links a:hover,.links a.on{color:var(--paper)}
+.links a.on{box-shadow:inset 0 -2px 0 var(--tang)}
+nav .btn{min-height:42px;padding:0 18px;box-shadow:none}
+.prog{position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:var(--tang);transform-origin:0 50%;transform:scaleX(var(--p,0))}
+/* hero */
+.hero{padding-bottom:0;position:relative}
+.htop{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px 56px;align-items:end}
+.word{color:var(--cob);line-height:.86}
+.word b{display:block;font:400 clamp(72px,12vw,150px) "Russo One",sans-serif;letter-spacing:.02em}
+.word span{display:block;font:400 clamp(11px,1.4vw,16px) Michroma,sans-serif;letter-spacing:.52em;margin:12px 0 0 6px}
+.hero h1{font-size:clamp(40px,5.4vw,70px);margin-top:30px;min-height:2em}
+.typed{color:var(--tang)}
+.caret{display:inline-block;width:.07em;height:.82em;background:currentColor;margin-left:5px;vertical-align:-.06em}
+.hero p{font-size:18px;color:var(--muteInk);max-width:44ch;margin:14px 0 26px}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+.now{background:var(--ink);color:var(--paper);border-radius:6px;padding:24px;position:relative;overflow:hidden}
+.now .tag{font:700 13px "JetBrains Mono",monospace;color:var(--tang)}
+.now .when{color:var(--mute);margin:6px 0 14px;font-weight:600}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.duo div{padding:14px 0 4px}
+.duo div+div{border-left:1px solid var(--line);padding-left:18px}
+.duo small{display:block;color:var(--mute);font-weight:600;font-size:14px}
+.duo b{display:block;font:900 clamp(46px,5vw,64px)/1 "Big Shoulders Display",sans-serif;white-space:nowrap;margin:4px 0}
+.duo em{font-style:normal;color:var(--mute);font-size:13px}
+.hint{margin:14px 0 0;padding-top:12px;border-top:1px dashed var(--line);color:var(--paper2);font-size:15px}
+.scene{display:block;width:100%;height:clamp(230px,30vw,420px);margin-top:48px;position:relative}
+.scene .hs{cursor:pointer;transition:opacity .25s}
+.scene .hs.dim{opacity:.3}
+.stip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font:500 12px "JetBrains Mono",monospace;padding:6px 10px;border-radius:4px;transform:translate(-50%,-130%);opacity:0;transition:opacity .15s;white-space:nowrap;z-index:5}
+.stip.on{opacity:1}
+/* marquee */
+.marq{background:var(--cob);color:var(--paper);overflow:hidden;border-block:2px solid var(--ink)}
+.marq div{display:flex;width:max-content;font:900 28px/1 "Big Shoulders Display",sans-serif;padding:14px 0;gap:0}
+.marq span{padding:0 22px;white-space:nowrap}
+.marq i{color:var(--tang);font-style:normal}
+.marq:hover div{animation-play-state:paused}
+/* rates */
+.flyer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:36px;border:2px solid var(--ink)}
+.fc{padding:26px;display:grid;gap:14px;align-content:start;position:relative;isolation:isolate}
+.fc+.fc{border-left:2px solid var(--ink)}
+.fc.hot{background:var(--ink);color:var(--paper)}
+.fc .slot{justify-self:start;font:700 13px "JetBrains Mono",monospace;background:var(--tang);color:var(--ink);padding:4px 10px;border-radius:3px}
+.fc .row{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:10px;gap:10px}
+.fc .row b{font:900 46px/1 "Big Shoulders Display",sans-serif;white-space:nowrap}
+.fc .per{font-size:14px;opacity:.7}
+.perks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:40px}
+.perks b{display:block;font:900 24px/1.1 "Big Shoulders Display",sans-serif;margin-bottom:6px}
+.perks span{color:var(--muteInk);font-size:15px}
+/* booking */
+.book{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:36px;align-items:start}
+.mapwrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.plan{display:block;width:100%;height:auto}
+.st{cursor:pointer;outline:none}
+.st .hit{fill:transparent;stroke:transparent;stroke-width:2;transition:fill .25s,stroke .25s}
+.st:hover .hit,.st:focus-visible .hit{stroke:rgba(241,231,214,.45)}
+.st.sel .hit{fill:rgba(255,106,43,.09);stroke:var(--tang)}
+.st.taken{cursor:not-allowed}
+.st.taken .hit{fill:url(#hatch)}
+.st.taken .seatG{opacity:.35}
+.st.pref .hit{stroke:rgba(147,165,255,.7);stroke-dasharray:6 6}
+.st .scr{fill:#2f2a25;transition:fill .3s}
+.st.sel .scr{fill:var(--cobL);transform-box:fill-box;transform-origin:center;animation:boot .5s ease-out}
+.st .cone{fill:var(--cob);opacity:0;transition:opacity .4s}
+.st.sel .cone{opacity:.22}
+.st .seatG{transform-box:fill-box;transform-origin:center;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.st.sel .seatG{transform:scale(1.06)}
+.st .lbl{font:700 17px "JetBrains Mono",monospace;fill:var(--paper)}
+.st .sub{font:500 12px "JetBrains Mono",monospace;fill:var(--mute)}
+.st.sel .sub{fill:var(--tang)}
+.route{fill:none;stroke:var(--tang);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 9}
+@keyframes boot{0%{transform:scaleY(.04);opacity:.2}60%{transform:scaleY(1.08)}100%{transform:scaleY(1);opacity:1}}
+@keyframes march{to{stroke-dashoffset:-22}}
+@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+.mtip{position:absolute;z-index:6;width:230px;background:var(--paper);color:var(--ink);border-radius:5px;padding:12px 14px;box-shadow:5px 5px 0 #000;pointer-events:none;opacity:0;transform:translate(-50%,calc(-100% - 14px)) scale(.96);transition:opacity .15s,transform .15s}
+.mtip.on{opacity:1;transform:translate(-50%,calc(-100% - 14px)) scale(1)}
+.mtip b{font:900 26px/1 "Big Shoulders Display",sans-serif;display:block}
+.mtip p{margin:4px 0 0;font-size:14px;color:var(--muteInk)}
+.mtip .s{font:700 12px "JetBrains Mono",monospace;margin-top:8px;display:inline-block;padding:3px 8px;border-radius:3px;background:var(--ink);color:var(--paper)}
+.mtip .s.f{background:var(--tang);color:var(--ink)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font:500 13px "JetBrains Mono",monospace;color:var(--mute);margin:12px 4px 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tl{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+.tl h3{font-size:22px}
+.tl .hrs,.tl .rw{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center}
+.tl .hrs{margin:12px 0 6px;font:500 11px "JetBrains Mono",monospace;color:var(--mute)}
+.tl .hrs div{display:flex;justify-content:space-between}
+.tl .rw{padding:5px 0}
+.tl .rw span{font:600 13px "JetBrains Mono",monospace;color:var(--paper2);white-space:nowrap}
+.trk{position:relative;height:30px;background:var(--panel2);border-radius:3px;cursor:pointer;background-image:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 1px),var(--line) calc(100%/12 - 1px) calc(100%/12))}
+.trk .bz{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(-45deg,#4a4038 0 5px,#352e27 5px 10px);border-radius:3px}
+.trk .win{position:absolute;top:-3px;bottom:-3px;border:2px solid var(--cobL);border-radius:4px;transition:left .25s,width .25s}
+.trk .win.clash{border-color:#ff4d4d;background:rgba(255,77,77,.12)}
+.trk .win.mine{background:rgba(255,106,43,.25);border-color:var(--tang)}
+.ctrl{display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+.step{font:700 12px "JetBrains Mono",monospace;color:var(--tang);margin:0 0 10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:4px;border:1.5px solid var(--line);background:var(--panel2);color:var(--paper);font:600 14px "Instrument Sans",sans-serif;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.chip:hover{border-color:var(--mute)}
+.chip.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.chip small{display:block;font:500 11px "JetBrains Mono",monospace;opacity:.7;line-height:1.1}
+.tslot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 6px}
+.tslot b{font:900 40px/1 "Big Shoulders Display",sans-serif;white-space:nowrap}
+.tslot span{font:500 13px "JetBrains Mono",monospace;color:var(--mute)}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:30px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--tang) var(--f,50%),var(--line) var(--f,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--tang) var(--f,50%),var(--line) var(--f,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:4px;background:var(--paper);border:3px solid var(--tang)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:4px;background:var(--paper);border:3px solid var(--tang)}
+.duo2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:4px;overflow:hidden}
+.stepper button{width:44px;height:44px;border:0;background:var(--panel2);color:var(--paper);font:700 20px "Instrument Sans",sans-serif;cursor:pointer}
+.stepper output{flex:1;text-align:center;font:700 15px "JetBrains Mono",monospace}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:var(--panel2);color:var(--paper);font:600 14px "Instrument Sans",sans-serif;cursor:pointer}
+.seg button.on{background:var(--paper);color:var(--ink)}
+.lab{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin-bottom:6px}
+.tickets{display:grid;gap:10px}
+.empty{border:1.5px dashed var(--line);border-radius:6px;padding:18px;color:var(--mute);text-align:center}
+.tk{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;background:var(--paper);color:var(--ink);border-radius:5px;position:relative;overflow:hidden;--n:radial-gradient(circle at 86px 0,var(--panel) 8px,transparent 9px),radial-gradient(circle at 86px 100%,var(--panel) 8px,transparent 9px);background-image:var(--n)}
+.tk.in{animation:tkin .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes tkin{from{transform:translateX(30px) rotate(2deg);opacity:0}}
+.tk .no{height:100%;display:grid;place-items:center;border-right:2px dashed rgba(23,19,15,.3);font:900 34px/1 "Big Shoulders Display",sans-serif;padding:12px 0}
+.tk .no.bean{color:var(--tangD)}
+.tk .no.sofa{color:var(--cob)}
+.tk .inf{padding:10px 14px}
+.tk .inf b{display:block;font-size:15px}
+.tk .inf span{font:500 12px "JetBrains Mono",monospace;color:var(--muteInk)}
+.tk .x{width:44px;height:44px;margin-right:6px;border:0;background:transparent;color:var(--ink);font:700 22px sans-serif;cursor:pointer;border-radius:4px}
+.tk .x:hover{background:rgba(23,19,15,.08)}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.total b{font:900 52px/1 "Big Shoulders Display",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.brk{font:500 13px "JetBrains Mono",monospace;color:var(--mute);margin:6px 0 0}
+form{display:grid;gap:12px;margin-top:16px}
+label{display:grid;gap:6px;font:600 13px "JetBrains Mono",monospace;color:var(--mute)}
+input[type=text],input[type=tel]{font:16px "Instrument Sans",sans-serif;min-height:48px;padding:0 14px;border-radius:4px;border:1.5px solid var(--line);background:var(--panel2);color:var(--paper);width:100%}
+::placeholder{color:#7d7064}
+.ok{display:none;padding:14px;border-radius:5px;background:rgba(255,106,43,.14);color:var(--paper);font-size:15px}
+.ok.on{display:block}
+.note{font:500 13px "JetBrains Mono",monospace;color:var(--mute);margin-top:16px}
+.paper .note{color:var(--muteInk)}
+.toast{position:fixed;left:50%;bottom:22px;z-index:60;transform:translate(-50%,160%);background:var(--paper);color:var(--ink);border-radius:5px;padding:12px 16px;font:600 14px "JetBrains Mono",monospace;box-shadow:5px 5px 0 #000;transition:transform .35s cubic-bezier(.2,1.2,.4,1);max-width:calc(100vw - 32px)}
+.toast.on{transform:translate(-50%,0)}
+/* account + live token */
+.acct{display:grid;gap:12px}
+.acct[hidden],#form[hidden],.acct .reg[hidden]{display:none}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;min-height:40px;background:transparent;border:1px solid var(--line);border-radius:4px;color:var(--mute);font:600 13px "JetBrains Mono",monospace;cursor:pointer;transition:background .2s,color .2s}
+.tabs button.on{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:4px;font:500 13px "JetBrains Mono",monospace;color:var(--mute)}
+.who b{color:var(--paper);font-weight:700}
+.linkb{background:none;border:0;padding:0;color:var(--cobL);font:inherit;text-decoration:underline;cursor:pointer}
+.err{margin:0;color:#ff9b7d;font:500 13px "JetBrains Mono",monospace}
+.err:empty{display:none}
+.tok{margin-top:16px;padding:18px;border-radius:5px;background:var(--paper);color:var(--ink);box-shadow:5px 5px 0 #000;transition:background .3s}
+.tok.go{background:var(--tang)}
+.tok.pop{animation:tokpop .55s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tokpop{0%{transform:scale(.9) rotate(-1.5deg)}100%{transform:none}}
+.tok .st{display:flex;align-items:center;gap:8px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
+.tok .st i{width:9px;height:9px;border-radius:50%;background:var(--tang);animation:blinkdot 1s steps(1) infinite}
+.tok.go .st i{background:var(--ink)}
+.tok .num{margin:10px 0 2px;font:800 68px/1 "Instrument Sans",sans-serif;letter-spacing:-.04em}
+.tok .num small{font-size:20px;letter-spacing:0;margin-right:4px}
+.tok .msg{margin:6px 0 0;font-size:15px}
+.tok dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.tok dt{font:600 11px "JetBrains Mono",monospace;color:var(--muteInk);text-transform:uppercase}
+.tok.go dt{color:var(--ink)}
+.tok dd{margin:2px 0 0;font:700 19px "Instrument Sans",sans-serif}
+.tok .meta{margin-top:14px;padding-top:10px;border-top:2px dashed rgba(23,19,15,.25);font:500 12px "JetBrains Mono",monospace;color:var(--muteInk);display:grid;gap:4px}
+.tok.go .meta{color:var(--ink)}
+.bizchk{display:flex;align-items:center;gap:8px;margin:0 0 12px;font:600 12px "JetBrains Mono",monospace;color:var(--mute)}
+.bizchk i{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.bizchk.ok i{background:#5fd38a}.bizchk.bad{color:#ff9b7d}.bizchk.bad i{background:#ff6a2b}
+.bizchk .linkb{margin-left:auto}
+.navacct{margin-left:auto;color:var(--paper);font:600 13px "JetBrains Mono",monospace;text-decoration:none;white-space:nowrap}
+.navacct b{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:3px;background:var(--tang);color:var(--ink)}
+.navacct+.btn{margin-left:0!important}
+/* games */
+.gchips{margin-top:26px}
+.gchips .chip{background:transparent;color:var(--ink);border-color:rgba(23,19,15,.25)}
+.gchips .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gchips .chip i{font:500 11px "JetBrains Mono",monospace;font-style:normal;opacity:.6;margin-left:6px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0;margin-top:22px;border-top:2px solid var(--ink);border-left:2px solid var(--ink)}
+.game{border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:18px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;transition:background .2s,color .2s}
+.game:hover{background:var(--ink);color:var(--paper)}
+.game span{font:500 12px "JetBrains Mono",monospace;opacity:.7}
+.game b{font:900 28px/1 "Big Shoulders Display",sans-serif}
+.game.gta{grid-column:span 2;background:var(--cob);color:var(--paper)}
+.game.gta b{font-size:56px}
+.game.in{animation:rise .35s ease-out both}
+@keyframes rise{from{opacity:.15;transform:translateY(8px)}}
+/* snacks + faq */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px}
+.menu h4{margin:22px 0 4px;font:700 13px "JetBrains Mono",monospace;color:var(--tang)}
+.menu div{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.menu span{flex:1;border-bottom:1.5px dotted var(--line);transform:translateY(-4px)}
+.menu b{white-space:nowrap;font-family:"JetBrains Mono",monospace}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:700;font-size:17px;min-height:30px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";font:700 20px "JetBrains Mono",monospace;color:var(--tang);transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--mute);margin:8px 0 0}
+.visit{background:var(--tang);color:var(--ink)}
+.visit .split{align-items:center}
+.visit p{font-size:18px;margin:14px 0 24px;max-width:40ch}
+.visit .btn.t{background:var(--ink);color:var(--paper);box-shadow:4px 4px 0 rgba(0,0,0,.25)}
+.visit dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:12px 24px;margin:0;font-size:17px;border:2px solid var(--ink);border-radius:5px;padding:24px}
+.visit dt{font:700 13px "JetBrains Mono",monospace;padding-top:3px}
+.visit dd{margin:0;font-weight:600}
+footer{background:#0b0a09;color:var(--mute);font:500 13px "JetBrains Mono",monospace}
+footer .wrap{display:flex;gap:10px 28px;flex-wrap:wrap;justify-content:space-between}
+.glow{position:relative;isolation:isolate}
+.glow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,106,43,.16),transparent 60%);z-index:-1}
+.glow:hover::after{opacity:1}
+@media(prefers-reduced-motion:no-preference){.route{animation:march 1s linear infinite}.marq div{animation:scroll 38s linear infinite}.live::before{animation:blinkdot 1.4s steps(1) infinite}.caret{animation:blinkdot 1s steps(1) infinite}}
+@keyframes scroll{to{transform:translateX(-50%)}}
+@keyframes blinkdot{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.st.sel .scr,.tk.in,.game.in{animation:none}}
+@media(max-width:980px){.book{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.htop,.split{grid-template-columns:minmax(0,1fr)}.flyer{grid-template-columns:minmax(0,1fr)}.fc+.fc{border-left:0;border-top:2px solid var(--ink)}.perks{grid-template-columns:repeat(2,minmax(0,1fr))}.links{display:none}nav .btn{margin-left:auto}}
+@media(max-width:600px){.perks{grid-template-columns:minmax(0,1fr)}.game.gta{grid-column:auto}.game.gta b{font-size:40px}.tl .hrs,.tl .rw{grid-template-columns:64px minmax(0,1fr)}.mtip{width:190px}.duo2{grid-template-columns:minmax(0,1fr)}.marq div{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="hud" aria-live="off">
+  <span class="live">LIVE</span>
+  <span id="hClock">--:--:--</span><span class="sep">/</span>
+  <span><b id="hFree">-</b>/4 PCs free now</span><span class="sep">/</span>
+  <span>std <b id="hStd">-</b> · gta6 <b id="hGta">-</b></span><span class="sep">/</span>
+  <span id="hHappy"></span>
+</div>
+<nav><i class="prog" id="prog"></i><div class="wrap">
+  <a class="mark" href="#top" aria-label="LUDUS Gaming Lounge home"><b>LUDUS</b><span>GAMING LOUNGE</span></a>
+  <div class="links"><a href="#rates">Rates</a><a href="#book">Book a PC</a><a href="#games">Games</a><a href="#snacks">Snacks</a><a href="#visit">Visit</a></div>
+  <a class="navacct" id="navAcct" href="#book">Log in</a>
+  <a class="btn t" href="#book">Book now</a>
+</div></nav>
+
+<header class="band paper hero" id="top"><div class="wrap">
+  <div class="htop">
+    <div>
+      <div class="word"><b>LUDUS</b><span>GAMING LOUNGE</span></div>
+      <h1>Four gaming PCs.<br><span class="typed" id="typed">Never a crowd.</span><i class="caret" aria-hidden="true"></i></h1>
+      <p>Two bean bags, two sofas, one warm room. Bring your squad for standard games or GTA 6, by the hour.</p>
+      <div class="cta"><a class="btn t" href="#book">Pick your seat →</a><a class="btn o" href="#rates">See rates</a></div>
+    </div>
+    <div class="now glow" aria-live="polite">
+      <div class="tag">// price right now</div>
+      <p class="when" id="nowWhen"></p>
+      <div class="duo">
+        <div><small>Standard games</small><b id="nowStd"></b><em>per person / hour</em></div>
+        <div><small>GTA 6</small><b id="nowGta"></b><em>per person / hour</em></div>
+      </div>
+      <p class="hint" id="nowHint"></p>
+    </div>
+  </div>
+</div>
+<svg class="scene" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice" role="img" aria-label="The LUDUS room at night: four PCs on a long desk, two bean bags on the left, two sofas on the right, a warm floor lamp and a plant">
+  <defs>
+    <linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#231f1b"/><stop offset="1" stop-color="#13110f"/></linearGradient>
+    <linearGradient id="sA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#3f5cff"/></linearGradient>
+    <linearGradient id="sB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93a5ff"/><stop offset="1" stop-color="#2a3ccc"/></linearGradient>
+    <radialGradient id="lamp" cx=".5" cy=".3"><stop offset="0" stop-color="#ffb070" stop-opacity=".55"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sg"><stop offset="0" stop-color="#5b74ff" stop-opacity=".28"/><stop offset="1" stop-color="#5b74ff" stop-opacity="0"/></radialGradient>
+    <g id="leaf"><path d="M0 0 Q18 -30 4 -64 Q-14 -30 0 0Z"/></g>
+    <g id="mon"><ellipse cx="100" cy="180" rx="150" ry="95" fill="url(#sg)"/><rect x="15" y="130" width="170" height="104" rx="5" fill="#0b0a09"/><rect x="92" y="234" width="16" height="34" fill="#0b0a09"/><rect x="66" y="266" width="68" height="8" rx="3" fill="#0b0a09"/></g>
+    <g id="bean"><ellipse cx="100" cy="412" rx="66" ry="7" fill="#000" opacity=".5"/><path d="M40 412 Q28 356 72 326 Q100 310 128 326 Q172 356 160 412Z" fill="#ff6a2b"/><path d="M100 316 Q128 320 140 350 Q152 382 148 412 H160 Q172 356 128 326 Q114 318 100 316Z" fill="#c94f1c"/><path d="M70 338 Q100 324 128 336" stroke="#ffa274" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+    <g id="couch"><ellipse cx="100" cy="412" rx="84" ry="7" fill="#000" opacity=".5"/><rect x="28" y="316" width="144" height="74" rx="14" fill="#e9dcc4"/><path d="M100 320 V386" stroke="#cbb898" stroke-width="3"/><rect x="14" y="346" width="30" height="62" rx="10" fill="#d8c8ab"/><rect x="156" y="346" width="30" height="62" rx="10" fill="#d8c8ab"/><rect x="40" y="388" width="120" height="20" rx="5" fill="#cbb898"/></g>
+  </defs>
+  <rect width="1600" height="420" fill="url(#wl)"/>
+  <g stroke="#f1e7d6" stroke-opacity=".04" stroke-width="2"><path d="M0 70 H1600M0 130 H1600"/></g>
+  <ellipse cx="240" cy="240" rx="230" ry="210" fill="url(#lamp)"/>
+  <path d="M200 130 L280 130 L264 80 L216 80Z" fill="#ffb070"/>
+  <path d="M240 130 V412" stroke="#0b0a09" stroke-width="6"/>
+  <use href="#mon" x="400"/><use href="#mon" x="610"/><use href="#mon" x="820"/><use href="#mon" x="1030"/>
+  <rect x="422" y="137" width="156" height="90" rx="2" fill="url(#sA)"/>
+  <rect x="632" y="137" width="156" height="90" rx="2" fill="url(#sB)"/>
+  <rect x="842" y="137" width="156" height="90" rx="2" fill="url(#sA)"/>
+  <rect x="1052" y="137" width="156" height="90" rx="2" fill="url(#sB)"/>
+  <rect x="380" y="272" width="840" height="14" rx="2" fill="#0b0a09"/>
+  <rect x="380" y="272" width="840" height="2" fill="#ffb070" opacity=".7"/>
+  <rect x="392" y="286" width="10" height="126" fill="#0b0a09"/><rect x="1198" y="286" width="10" height="126" fill="#0b0a09"/>
+  <use href="#bean" x="400"/><use href="#bean" x="610"/><use href="#couch" x="820"/><use href="#couch" x="1030"/>
+  <g fill="#5e8a52"><use href="#leaf" transform="translate(1390 350) rotate(-35)"/><use href="#leaf" transform="translate(1398 350) rotate(-8) scale(1.2)"/><use href="#leaf" transform="translate(1406 350) rotate(22)"/><use href="#leaf" transform="translate(1400 350) rotate(48) scale(.9)"/></g>
+  <path d="M1370 350 H1430 L1422 408 H1378Z" fill="#e9dcc4"/>
+  <rect y="412" width="1600" height="8" fill="#0b0a09"/>
+</svg>
+<div class="stip" id="stip"></div>
+</header>
+
+<div class="marq" aria-hidden="true"><div id="marq"></div></div>
+
+<section class="band paper" id="rates"><div class="wrap">
+  <h2>Rates. Per person, per hour.</h2>
+  <p class="lead">Straight off the board at the counter. Weekday afternoons are the cheap ones.</p>
+  <div class="flyer">
+    <div class="fc hot glow"><span class="slot">Mon–Thu · 11am–5pm</span><h3>Happy hours</h3><div class="row"><span>Standard games</span><b>₹80</b></div><div class="row"><span>GTA 6</span><b>₹100</b></div></div>
+    <div class="fc glow"><span class="slot">Mon–Thu · after 5pm</span><h3>Regular</h3><div class="row"><span>Standard games</span><b>₹100</b></div><div class="row"><span>GTA 6</span><b>₹140</b></div></div>
+    <div class="fc glow"><span class="slot">Fri–Sun · all day</span><h3>Weekend</h3><div class="row"><span>Standard games</span><b>₹100</b></div><div class="row"><span>GTA 6</span><b>₹140</b></div></div>
+  </div>
+  <div class="perks">
+    <div><b>Only four PCs</b><span>Quiet room, no queue. Book all four and it's your squad's.</span></div>
+    <div><b>Bean bag or sofa</b><span>Two of each. You choose your seat when you book.</span></div>
+    <div><b>Fast setups</b><span>High-refresh monitors, mechanical keyboards, good headsets.</span></div>
+    <div><b>Snacks to your desk</b><span>Order from your seat and keep playing.</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="book"><div class="wrap">
+  <h2>Pick your seat.</h2>
+  <p class="lead">This is the room as you walk in. Choose a time and the map updates. Tap a PC to claim it and we'll draw your way from the door.</p>
+  <div class="book">
+    <div>
+      <div class="mapwrap" id="mapwrap">
+        <svg class="plan" id="plan" viewBox="0 0 600 520" role="group" aria-label="Floor plan. Entrance at the bottom. Bean bag PCs on the left wall, sofa PCs on the right wall."></svg>
+        <div class="mtip" id="mtip"></div>
+        <div class="legend"><span><i style="box-shadow:inset 0 0 0 1.5px #f1e7d6"></i>Free</span><span><i style="background:repeating-linear-gradient(-45deg,#4a4038 0 3px,#352e27 3px 6px)"></i>Taken at this time</span><span><i style="background:var(--tang)"></i>Yours</span><span>Keys 1–4 also work</span></div>
+      </div>
+      <div class="tl">
+        <h3>Today's room, hour by hour</h3>
+        <div class="hrs"><span></span><div id="hrs"></div></div>
+        <div id="tl"></div>
+        <p class="note" style="margin-top:10px">Tap a bar to jump your start time there. Red outline means that PC is taken in your slot.</p>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="card glow">
+        <p class="step">01 / when</p>
+        <div class="chips" id="days"></div>
+        <div class="tslot"><b id="slotTxt"></b><span id="slotPrice"></span></div>
+        <input type="range" id="start" min="11" max="22" step="1" aria-label="Start time">
+        <div class="duo2">
+          <div><div class="lab">Hours</div><div class="stepper"><button type="button" id="hMinus" aria-label="Fewer hours">−</button><output id="hOut">2 h</output><button type="button" id="hPlus" aria-label="More hours">+</button></div></div>
+          <div><div class="lab">Playing</div><div class="seg" id="game"><button type="button" data-g="std" class="on">Standard</button><button type="button" data-g="gta">GTA 6</button></div></div>
+        </div>
+      </div>
+      <div class="card glow">
+        <p class="step">02 / who sits where</p>
+        <div class="lab">Squad size, we'll find seats</div>
+        <div class="chips" id="squad"></div>
+        <div class="lab" style="margin-top:14px">Seat preference</div>
+        <div class="chips" id="pref"></div>
+      </div>
+      <div class="card">
+        <p class="step">03 / your tickets</p>
+        <div class="tickets" id="tickets"></div>
+        <div class="total"><span>Total</span><b id="total">₹0</b></div>
+        <p class="brk" id="brk"></p>
+        <p class="bizchk" id="bizchk" role="status"><i></i><span>Checking LUDUS on ZeroLeak…</span></p>
+        <div id="zlLinks" class="acct" hidden>
+          <a class="btn t" id="zlTok" target="_blank" rel="noopener">Get your token on ZeroLeak →</a>
+          <p class="note" style="margin:0">Your token is issued on ZeroLeak, no account needed. Your seats and time go along with the request.</p>
+        </div>
+        <form id="acct" class="acct" novalidate hidden>
+          <div class="tabs" id="aTabs"><button type="button" data-m="login" class="on">Log in</button><button type="button" data-m="register">Sign up</button></div>
+          <p class="note" style="margin:0">Only LUDUS members can request a token. Signing up takes 20 seconds.</p>
+          <label class="reg" for="aName" hidden>Name<input id="aName" autocomplete="name" placeholder="Aarav Shah"></label>
+          <label class="reg" for="aPhone" hidden>WhatsApp<input id="aPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile"></label>
+          <label for="aEmail">Email<input id="aEmail" type="email" autocomplete="email" placeholder="you@mail.com"></label>
+          <label for="aPass">Password<input id="aPass" type="password" autocomplete="current-password" placeholder="8+ characters"></label>
+          <button class="btn t" type="submit" id="aBtn">Log in →</button>
+          <p class="err" id="aErr" role="alert"></p>
+        </form>
+        <form id="form" hidden>
+          <div class="who" id="who"></div>
+          <button class="btn t" type="submit" id="reqBtn">Request my token →</button>
+          <div class="ok" id="ok" role="status"></div>
+        </form>
+        <div id="tok" aria-live="polite"></div>
+        <p class="note" style="margin-top:12px">Tokens are issued through ZeroLeak. LUDUS reception accepts your request and your token number shows up right here, live.</p>
+      </div>
+    </div>
+  </div>
+  <p class="note">Seat availability on this map is a sample. Your actual token comes from ZeroLeak.</p>
+</div></section>
+<div class="toast" id="toast" role="status"></div>
+
+<section class="band paper" id="games"><div class="wrap">
+  <h2>On the PCs.</h2>
+  <p class="lead">GTA 6 has its own rate. Everything else is standard. Log in with your own Steam, Epic or Riot account.</p>
+  <div class="chips gchips" id="gchips" role="toolbar" aria-label="Filter games"></div>
+  <div class="games" id="glist"></div>
+</div></section>
+
+<section class="band" id="snacks"><div class="wrap">
+  <div class="split">
+    <div class="menu"><h2>Snacks to your desk.</h2><div id="menu"></div></div>
+    <div><h2>Good to know.</h2><div id="faq" style="margin-top:14px"></div></div>
+  </div>
+</div></section>
+
+<section class="band visit" id="visit"><div class="wrap">
+  <div class="split">
+    <div>
+      <h2>Your seat's warm.</h2>
+      <p>Weekday afternoons for happy-hour prices. Weekends for the whole squad.</p>
+      <a class="btn t" href="#book">Book a PC</a>
+    </div>
+    <dl>
+      <dt>Address</dt><dd>Shop 4, Sample Arcade, Main Road, Pune</dd>
+      <dt>Hours</dt><dd>11am – 11pm, every day</dd>
+      <dt>Phone</dt><dd><a href="tel:+919800000000">+91 98000 00000</a></dd>
+      <dt>Instagram</dt><dd>@ludusgaminglounge</dd>
+    </dl>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-block:26px"><div class="wrap">
+  <span>© 2026 LUDUS Gaming Lounge</span>
+  <span>Rates from the LUDUS board. Address, phone, hours, games and snacks are sample details.</span>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const inr=n=>'₹'+n.toLocaleString('en-IN');
+const pad=x=>String(x).padStart(2,'0');
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const OPEN=11,CLOSE=23;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine=matchMedia('(pointer:fine)').matches;
+const isHappy=(d,h)=>d>=1&&d<=4&&h>=11&&h<17;
+const rate=(d,h,g)=>g==='gta'?(isHappy(d,h)?100:140):(isHappy(d,h)?80:100);
+const fmt=h=>{h=h%24;return (h%12||12)+(h<12?'am':'pm')};
+const tween=(el,to)=>{
+  const from=+(el.dataset.v||0);el.dataset.v=to;
+  if(calm||from===to){el.textContent=inr(to);return}
+  const t0=performance.now();
+  const step=n=>{const k=Math.min((n-t0)/420,1),e=1-(1-k)**3;el.textContent=inr(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+};
+let toastT;
+const toast=msg=>{const el=$('toast');el.textContent=msg;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2300)};
+
+/* ---------- room data ---------- */
+const PCS=[
+  {id:'PC 1',n:1,seat:'Bean bag',side:'L',cy:130,spot:'left wall, at the back'},
+  {id:'PC 2',n:2,seat:'Bean bag',side:'L',cy:330,spot:'left wall, near the door'},
+  {id:'PC 3',n:3,seat:'Sofa',side:'R',cy:130,spot:'right wall, at the back'},
+  {id:'PC 4',n:4,seat:'Sofa',side:'R',cy:330,spot:'right wall, near the door'}
+];
+/* simulated bookings: fixed for today, seeded for other days */
+const busyFor=off=>{
+  if(off===0)return [[[14,16]],[[19,21]],[[17,20]],[[12,13],[21,23]]];
+  let s=off*7919;const r=()=>(s=s*16807%2147483647)/2147483647;
+  return PCS.map(()=>{const out=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++){const a=11+Math.floor(r()*10);out.push([a,Math.min(a+1+Math.floor(r()*3),23)])}return out});
+};
+const today=new Date();
+const state={off:0,start:Math.min(Math.max(today.getHours()+1,OPEN),CLOSE-1),hrs:2,game:'std',pref:'Any',pick:new Set()};
+const dateOf=off=>new Date(today.getFullYear(),today.getMonth(),today.getDate()+off);
+const busy=()=>busyFor(state.off);
+const end=()=>Math.min(state.start+state.hrs,CLOSE);
+const clash=(i,a=state.start,b=end())=>busy()[i].some(([x,y])=>a<y&&x<b);
+const freeNow=i=>{const h=new Date().getHours();return !busyFor(0)[i].some(([x,y])=>h>=x&&h<y)};
+
+/* ---------- floor plan ---------- */
+const plan=$('plan');
+const seatSvg=p=>p.seat==='Bean bag'
+  ?`<g class="seatG"><path d="M118 ${p.cy-36} Q126 ${p.cy-62} 158 ${p.cy-58} Q192 ${p.cy-54} 194 ${p.cy-18} Q200 ${p.cy+24} 160 ${p.cy+34} Q122 ${p.cy+40} 112 ${p.cy+8} Q104 ${p.cy-14} 118 ${p.cy-36}Z" fill="#ff6a2b"/><ellipse cx="150" cy="${p.cy-12}" rx="22" ry="20" fill="#c94f1c"/><path d="M128 ${p.cy-46} Q152 ${p.cy-58} 176 ${p.cy-48}" stroke="#ffa274" stroke-width="4" fill="none" stroke-linecap="round"/></g>`
+  :`<g class="seatG"><rect x="184" y="${p.cy-56}" width="24" height="100" rx="8" fill="#cbb898"/><rect x="108" y="${p.cy-56}" width="100" height="18" rx="8" fill="#d8c8ab"/><rect x="108" y="${p.cy+26}" width="100" height="18" rx="8" fill="#d8c8ab"/><rect x="110" y="${p.cy-38}" width="76" height="64" rx="6" fill="#e9dcc4"/><path d="M110 ${p.cy-6} H186" stroke="#cbb898" stroke-width="2"/></g>`;
+const station=(p,i)=>{
+  const body=`<rect class="hit" x="16" y="${p.cy-82}" width="262" height="164" rx="6"/>
+    <polygon class="cone" points="62,${p.cy-46} 62,${p.cy+46} 200,${p.cy+60} 200,${p.cy-60}"/>
+    <rect x="22" y="${p.cy-70}" width="44" height="140" rx="4" fill="#0b0a09" stroke="#3a332c" stroke-width="2"/>
+    <rect class="scr" x="30" y="${p.cy-52}" width="10" height="104" rx="2"/>
+    <rect x="48" y="${p.cy-24}" width="12" height="48" rx="2" fill="#3a332c"/>
+    ${seatSvg(p)}`;
+  const g=p.side==='R'?`<g transform="translate(600 0) scale(-1 1)">${body}</g>`:body;
+  const lx=p.side==='L'?150:450;
+  return `<g class="st" data-i="${i}" tabindex="0" role="button" aria-label="${p.id}, ${p.seat}, ${p.spot}">${g}<text class="lbl" x="${lx}" y="${p.cy+64}" text-anchor="middle">${p.id}</text><text class="sub" x="${lx}" y="${p.cy+80}" text-anchor="middle" id="sub${i}"></text></g>`;
+};
+plan.innerHTML=`<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#1b1815"/><rect width="4" height="10" fill="#2c2621"/></pattern>
+  <pattern id="planks" width="600" height="34" patternUnits="userSpaceOnUse"><rect width="600" height="34" fill="#1a1714"/><rect y="33" width="600" height="1" fill="#221e1a"/></pattern></defs>
+  <rect x="8" y="8" width="584" height="496" fill="url(#planks)" stroke="#3a332c" stroke-width="10"/>
+  <rect x="250" y="498" width="100" height="14" fill="#1a1714"/>
+  <path d="M250 504 A60 60 0 0 1 310 444" fill="none" stroke="#6a5d50" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="250" y1="504" x2="250" y2="444" stroke="#6a5d50" stroke-width="3"/>
+  <text x="362" y="494" text-anchor="start" style="font:700 13px 'JetBrains Mono',monospace;fill:#a6988a">← entrance</text>
+  <text x="300" y="250" text-anchor="middle" transform="rotate(-90 300 250)" style="font:500 12px 'JetBrains Mono',monospace;fill:#4a4038;letter-spacing:.2em">walkway</text>
+  <g id="routes"></g>
+  ${PCS.map(station).join('')}`;
+const routeD=p=>{const x=p.side==='L'?206:394;return `M300 500 L300 ${p.cy+10} Q300 ${p.cy} ${p.side==='L'?290:310} ${p.cy} L${x} ${p.cy}`};
+
+const mapwrap=$('mapwrap'),mtip=$('mtip');
+const showTip=i=>{
+  const p=PCS[i],c=clash(i),r=plan.getBoundingClientRect(),w=mapwrap.getBoundingClientRect();
+  const x=(p.side==='L'?150:450)/600*r.width+r.left-w.left, y=(p.cy-82)/520*r.height+r.top-w.top;
+  mtip.innerHTML=`<b>${p.id} · ${p.seat}</b><p>${p.spot[0].toUpperCase()+p.spot.slice(1)}. ${p.seat==='Sofa'?'Stretch out, room for a friend to watch.':'Sink in low, great for long sessions.'}</p><span class="s ${c?'':'f'}">${c?'Taken in your slot':state.pick.has(i)?'Yours · '+fmt(state.start)+'–'+fmt(end()):'Free '+fmt(state.start)+'–'+fmt(end())}</span>`;
+  mtip.style.left=Math.min(Math.max(x,120),w.width-120)+'px';mtip.style.top=y+'px';mtip.classList.add('on');
+};
+plan.addEventListener('pointerover',e=>{const g=e.target.closest('.st');if(g)showTip(+g.dataset.i)});
+plan.addEventListener('pointerleave',()=>mtip.classList.remove('on'));
+plan.addEventListener('focusin',e=>{const g=e.target.closest('.st');if(g)showTip(+g.dataset.i)});
+plan.addEventListener('focusout',()=>mtip.classList.remove('on'));
+
+/* ---------- picking ---------- */
+let fresh=null;
+const toggle=i=>{
+  const p=PCS[i];
+  if(clash(i)){toast(`${p.id} is taken ${fmt(state.start)}–${fmt(end())}. Try another time.`);return}
+  if(state.pick.has(i)){state.pick.delete(i);toast(`− ${p.id} released`)}
+  else{state.pick.add(i);fresh=i;toast(`+ ${p.id} · ${p.seat.toLowerCase()} · ${p.spot}`)}
+  render();
+};
+plan.addEventListener('click',e=>{const g=e.target.closest('.st');if(g)toggle(+g.dataset.i)});
+plan.addEventListener('keydown',e=>{const g=e.target.closest('.st');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(+g.dataset.i)}});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest?.('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
+  const i='1234'.indexOf(e.key);if(i>-1)toggle(i);
+});
+const autoPick=n=>{
+  const order=[0,1,2,3].filter(i=>!clash(i)).sort((a,b)=>{
+    const pa=state.pref!=='Any'&&PCS[a].seat===state.pref?0:1,pb=state.pref!=='Any'&&PCS[b].seat===state.pref?0:1;return pa-pb||a-b});
+  state.pick=new Set(order.slice(0,n));
+  if(order.length<n)toast(`Only ${order.length} PC${order.length===1?'':'s'} free ${fmt(state.start)}–${fmt(end())}`);
+  else toast(`Seats found: ${[...state.pick].map(i=>PCS[i].id).join(', ')}`);
+  fresh=null;render();
+};
+
+/* ---------- controls ---------- */
+$('days').innerHTML=Array.from({length:7},(_,o)=>{const d=dateOf(o);return `<button type="button" class="chip" data-o="${o}">${o===0?'Today':o===1?'Tomorrow':DAYS[d.getDay()].slice(0,3)}<small>${d.getDate()} ${d.toLocaleString('en-IN',{month:'short'})}</small></button>`}).join('');
+$('days').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;state.off=+b.dataset.o;prune();render()});
+const range=$('start');range.value=state.start;
+range.addEventListener('input',()=>{state.start=+range.value;if(state.start+state.hrs>CLOSE)state.hrs=CLOSE-state.start;prune();render()});
+$('hMinus').addEventListener('click',()=>{state.hrs=Math.max(1,state.hrs-1);prune();render()});
+$('hPlus').addEventListener('click',()=>{state.hrs=Math.min(4,CLOSE-state.start,state.hrs+1);prune();render()});
+$('game').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.game=b.dataset.g;render()});
+$('squad').innerHTML=['Solo','Duo','Trio','All 4'].map((s,i)=>`<button type="button" class="chip" data-n="${i+1}">${s}</button>`).join('');
+$('squad').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)autoPick(+b.dataset.n)});
+$('pref').innerHTML=['Any','Bean bag','Sofa'].map(s=>`<button type="button" class="chip" data-p="${s}">${s==='Any'?'No preference':s+'s'}</button>`).join('');
+$('pref').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;state.pref=b.dataset.p;render()});
+/* drop picks that clash after a time change, and say so */
+const prune=()=>{const gone=[...state.pick].filter(i=>clash(i));gone.forEach(i=>state.pick.delete(i));if(gone.length)toast(`${gone.map(i=>PCS[i].id).join(', ')} taken at that time, released`)};
+
+/* ---------- timeline ---------- */
+$('hrs').innerHTML=[11,13,15,17,19,21,23].map(h=>`<span>${fmt(h)}</span>`).join('');
+const pct=h=>(h-OPEN)/(CLOSE-OPEN)*100;
+$('tl').addEventListener('click',e=>{
+  const t=e.target.closest('.trk');if(!t)return;
+  const r=t.getBoundingClientRect();state.start=Math.min(CLOSE-1,OPEN+Math.floor((e.clientX-r.left)/r.width*(CLOSE-OPEN)));
+  if(state.start+state.hrs>CLOSE)state.hrs=CLOSE-state.start;range.value=state.start;prune();render();
+});
+
+/* ---------- render everything from state ---------- */
+const render=()=>{
+  const d=dateOf(state.off).getDay(),e=end();
+  document.querySelectorAll('#days .chip').forEach(b=>b.classList.toggle('on',+b.dataset.o===state.off));
+  document.querySelectorAll('#game button').forEach(b=>b.classList.toggle('on',b.dataset.g===state.game));
+  document.querySelectorAll('#pref .chip').forEach(b=>b.classList.toggle('on',b.dataset.p===state.pref));
+  document.querySelectorAll('#squad .chip').forEach(b=>b.classList.toggle('on',+b.dataset.n===state.pick.size));
+  range.style.setProperty('--f',(state.start-11)/11*100+'%');
+  $('slotTxt').textContent=`${fmt(state.start)} → ${fmt(e)}`;
+  $('slotPrice').textContent=isHappy(d,state.start)?'happy hours':'regular rate';
+  $('hOut').textContent=state.hrs+' h';
+  /* map */
+  PCS.forEach((p,i)=>{
+    const g=plan.querySelector(`.st[data-i="${i}"]`),c=clash(i),mine=state.pick.has(i);
+    g.classList.toggle('taken',c);g.classList.toggle('sel',mine);
+    g.classList.toggle('pref',!mine&&!c&&state.pref!=='Any'&&p.seat===state.pref);
+    g.setAttribute('aria-pressed',mine);
+    $('sub'+i).textContent=c?'taken':mine?'yours':'free';
+  });
+  $('routes').innerHTML=[...state.pick].map(i=>{const p=PCS[i];return `<path class="route" d="${routeD(p)}"${i===fresh&&!calm?` style="--len:600;stroke-dasharray:600;animation:draw .7s ease-out forwards"`:''}/>`}).join('');
+  if(fresh!==null&&!calm){const f=fresh;setTimeout(()=>{const r=$('routes').querySelector('[style]');if(r&&state.pick.has(f))r.removeAttribute('style')},720)}
+  /* timeline */
+  const bz=busy();
+  $('tl').innerHTML=PCS.map((p,i)=>`<div class="rw"><span>${p.id} ${p.seat==='Sofa'?'sofa':'bean'}</span><div class="trk" title="Tap to start here">${bz[i].map(([a,b])=>`<i class="bz" style="left:${pct(a)}%;width:${pct(b)-pct(a)}%"></i>`).join('')}<i class="win${clash(i)?' clash':state.pick.has(i)?' mine':''}" style="left:${pct(state.start)}%;width:${pct(e)-pct(state.start)}%"></i></div></div>`).join('');
+  /* tickets */
+  const picks=[...state.pick].sort();
+  $('tickets').innerHTML=picks.length?picks.map(i=>{const p=PCS[i];return `<div class="tk${i===fresh?' in':''}"><div class="no ${p.seat==='Sofa'?'sofa':'bean'}">${p.n}</div><div class="inf"><b>${p.id} · ${p.seat}</b><span>${p.spot} · ${fmt(state.start)}–${fmt(e)}</span></div><button type="button" class="x" data-i="${i}" aria-label="Release ${p.id}">×</button></div>`}).join('')
+    :'<div class="empty">No seats yet. Tap a PC on the map or pick a squad size.</div>';
+  fresh=null;
+  /* price */
+  let sum=0;const parts={};
+  for(let h=state.start;h<e;h++){const r=rate(d,h,state.game);sum+=r*picks.length;parts[r]=(parts[r]||0)+1}
+  tween($('total'),sum);
+  $('brk').textContent=picks.length?Object.entries(parts).map(([r,n])=>`${n}h × ${inr(+r)}`).join(' + ')+` × ${picks.length} player${picks.length>1?'s':''} · ${DAYS[d]}`:'';
+};
+$('tickets').addEventListener('click',e=>{const b=e.target.closest('.x');if(b)toggle(+b.dataset.i)});
+/* ---------- ZeroLeak: connected website ----------
+   This site is connected to ZeroLeak ("Connect with ZeroLeak"), so ZeroLeak knows which
+   business it belongs to: we look ourselves up by this page's address.
+   - Not connected (or booking off): no booking here.
+   - Connected: "Get your token on ZeroLeak" opens LUDUS's token page on ZeroLeak.
+   - Integrated (switched on by the ZeroLeak team): members log in here, request a token
+     here, and the token number shows up on this page once reception accepts it.
+   api = the ZeroLeak backend. */
+const ZL={api:'https://zeroleak-backend.onrender.com',web:'https://zeroleak-nu.vercel.app',slug:''};
+// ZeroLeak's live queue page finds the customer's token by phone, no ZeroLeak login needed.
+const zlLink=()=>{const q=new URLSearchParams({source:'LUDUS website'});if(sess&&sess.customer.phone)q.set('phone',String(sess.customer.phone).replace(/\D/g,'').slice(-10));return `${ZL.web}/q/${encodeURIComponent(ZL.slug)}?${q}`};
+const SKEY='ludus_zl_customer',LIVE=['pending_approval','waiting','called'];
+let sess=null,tokens=[],seen={},pollT=0,mode='login';
+// Booking only opens once ZeroLeak confirms LUDUS is a registered business taking tokens.
+let biz={state:'checking',paused:false,name:'',tokenUrl:''};
+try{sess=JSON.parse(localStorage.getItem(SKEY)||'null')}catch{}
+const bookingNotes=()=>{
+  const picks=[...state.pick].sort(),d=dateOf(state.off);
+  return [
+    picks.map(i=>`${PCS[i].id} (${PCS[i].seat.toLowerCase()})`).join(', '),
+    `${DAYS[d.getDay()].slice(0,3)} ${d.getDate()} ${d.toLocaleString('en-IN',{month:'short'})}`,
+    `${fmt(state.start)}–${fmt(end())}`,
+    state.game==='gta'?'GTA 6':'Standard games',
+    `${picks.length} player${picks.length>1?'s':''}`,
+    `est. ${inr(+$('total').dataset.v||0)}`
+  ].join(' · ').slice(0,500);
+};
+const zl=async(path,{method='GET',body,auth=false}={})=>{
+  const headers={'Content-Type':'application/json'};
+  if(auth&&sess)headers['X-Customer-Token']=sess.token;
+  let r;
+  // Free hosting can take ~30s to wake up; after 35s give up and offer a retry.
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),window.ZL_TIMEOUT||35000);
+  try{r=await fetch(`${ZL.api}/api/public/${encodeURIComponent(ZL.slug)}${path}`,{method,headers,body:body&&JSON.stringify(body),signal:ac.signal})}
+  catch{const e=new Error("Couldn't reach ZeroLeak. Check your connection and try again.");e.status=0;throw e}
+  finally{clearTimeout(tm)}
+  let j=null;try{j=await r.json()}catch{}
+  if(!r.ok){
+    const d=j&&j.detail;
+    const e=new Error(typeof d==='string'?d:Array.isArray(d)?d.map(x=>String(x.msg||'').replace(/^Value error, /,'')).join('; '):`Something went wrong (${r.status}).`);
+    e.status=r.status;
+    if(r.status===404&&path!=='/queue'){biz.state='missing';paintBiz()}
+    throw e;
+  }
+  return j;
+};
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+const liveTok=()=>tokens.find(t=>LIVE.includes(t.status))||null;
+const logout=()=>{sess=null;tokens=[];seen={};clearTimeout(pollT);try{localStorage.removeItem(SKEY)}catch{};paintAcct();paintTok();toast('Logged out')};
+const setMode=m=>{
+  mode=m;
+  $('aTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  document.querySelectorAll('#acct .reg').forEach(l=>l.hidden=m!=='register');
+  $('aPass').autocomplete=m==='register'?'new-password':'current-password';
+  $('aBtn').textContent=m==='register'?'Create account →':'Log in →';
+  $('aErr').textContent='';
+};
+$('aTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+const paintBiz=()=>{
+  const box=$('bizchk'),txt={
+    checking:'Checking LUDUS on ZeroLeak…',
+    linked:`${biz.name} · bookings run on ZeroLeak`,
+    ok:`${biz.name} · verified on ZeroLeak${biz.paused?' · new tokens paused right now':''}`,
+    missing:"Online booking isn't live yet: this website isn't connected to ZeroLeak. Walk in or call us.",
+    offline:"Couldn't reach ZeroLeak to confirm booking."
+  }[biz.state];
+  box.className='bizchk'+((biz.state==='ok'||biz.state==='linked')&&!biz.paused?' ok':biz.state==='missing'||biz.state==='offline'||biz.paused?' bad':'');
+  box.replaceChildren(el('i'),el('span',null,txt));
+  if(biz.state==='offline'){const b=el('button','linkb','Retry');b.type='button';b.onclick=checkBiz;box.append(b)}
+  $('zlLinks').hidden=biz.state!=='linked';
+  paintAcct();
+};
+const checkBiz=async()=>{
+  biz.state='checking';paintBiz();
+  try{
+    // Which ZeroLeak business is this website connected to?
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),window.ZL_TIMEOUT||35000);
+    let site;
+    try{
+      const r=await fetch(`${ZL.api}/api/public/sites/lookup?origin=${encodeURIComponent(location.origin)}`,{signal:ac.signal});
+      if(!r.ok)throw Object.assign(new Error('lookup'),{status:r.status});
+      site=await r.json();
+    }catch(x){throw Object.assign(x,{status:x.status||0})}
+    finally{clearTimeout(tm)}
+    if(!site.connected||!site.slug||!site.booking_enabled)throw Object.assign(new Error('not connected'),{status:404});
+    ZL.slug=site.slug;
+    if(!site.integrated){
+      biz={state:'linked',paused:false,name:site.business_name,tokenUrl:site.token_url||''};
+    }else{
+      const q=await zl('/queue');
+      // Only trust the answer if ZeroLeak returned the business we asked for.
+      if(!q||q.public_slug!==ZL.slug)throw Object.assign(new Error('mismatch'),{status:404});
+      biz={state:'ok',paused:!!q.queue_paused,name:q.business_name,tokenUrl:site.token_url||''};
+    }
+  }catch(x){biz.state=x.status===404?'missing':'offline'}
+  paintBiz();
+  if(biz.state==='ok')poll(false);
+};
+const paintAcct=()=>{
+  const on=!!sess,ready=biz.state==='ok';
+  $('acct').hidden=on||!ready;$('form').hidden=!on||!ready;
+  const nav=$('navAcct');nav.replaceChildren();
+  if(!on){nav.textContent='Log in';return}
+  const who=$('who');who.replaceChildren();
+  const span=el('span');span.append('Booking as ',el('b',null,sess.customer.name));
+  const out=el('button','linkb','Log out');out.type='button';out.onclick=logout;
+  who.append(span,out);
+  nav.textContent=sess.customer.name.split(' ')[0];
+  const t=liveTok();if(t&&t.token_number)nav.append(el('b',null,'#'+t.token_number));
+  else if(t)nav.append(el('b',null,'pending'));
+  const busy=!!t||biz.paused;$('reqBtn').disabled=busy;$('reqBtn').style.opacity=busy?.45:1;
+  $('reqBtn').textContent=t?'Token already open ↓':biz.paused?'LUDUS paused new tokens':'Request my token →';
+};
+const paintTok=pop=>{
+  const box=$('tok');box.replaceChildren();
+  if(!sess)return;
+  const t=liveTok()||tokens.find(t=>Date.now()-new Date(t.created_at)<12*36e5);
+  if(!t)return;
+  const card=el('div','tok'+(t.status==='called'?' go':'')+(pop?' pop':''));
+  const st=el('div','st');
+  const head={pending_approval:'Waiting for LUDUS to accept',waiting:'Accepted · you\'re in the queue',called:'Your turn',served:'Done · GG',skipped:'Missed your turn',cancelled:'Cancelled'}[t.status]||t.status;
+  if(LIVE.includes(t.status))st.append(el('i'));
+  st.append(head);card.append(st);
+  if(t.token_number){const n=el('div','num');n.append(el('small',null,'TOKEN'),'#'+t.token_number);card.append(n)}
+  const msg={
+    pending_approval:'Reception is checking your seats. Your token number lands here automatically. Keep this tab open.',
+    called:'Head to the LUDUS counter now. Your PC is warming up.',
+    served:'Thanks for playing. Book again any time.',
+    skipped:'Reception skipped this token. Request a new one when you are ready.',
+    cancelled:'This request was cancelled. You can request a new token.'
+  }[t.status];
+  if(msg)card.append(el('p','msg',msg));
+  if(t.status==='waiting'){
+    const dl=el('dl');
+    const cell=(k,v)=>{const w=el('div');w.append(el('dt',null,k),el('dd',null,v));dl.append(w)};
+    cell('Ahead of you',t.people_ahead===0?'You\'re next':String(t.people_ahead??'–'));
+    cell('Est. wait',t.est_wait_minutes!=null?`~${t.est_wait_minutes} min`:'–');
+    cell('Now serving',t.now_serving_number!=null?'#'+t.now_serving_number:'–');
+    card.append(dl);
+  }
+  const meta=el('div','meta');
+  meta.append(el('span',null,`Token ID ${t.id.slice(0,8).toUpperCase()} · ${t.session_label||t.session_key} · ${t.queue_date}`));
+  if(t.notes)meta.append(el('span',null,t.notes));
+  const more=el('a',null,'Full live queue on ZeroLeak ↗');more.href=zlLink();more.target='_blank';more.rel='noopener';more.style.cssText='color:inherit;font-weight:700';
+  meta.append(more);
+  card.append(meta);box.append(card);
+};
+const poll=async(quiet=true)=>{
+  clearTimeout(pollT);
+  if(!sess||biz.state!=='ok')return;
+  try{
+    const res=await zl('/customers/tokens',{auth:true});
+    tokens=res.tokens||[];
+    let pop=!quiet;
+    tokens.forEach(t=>{
+      const was=seen[t.id];
+      if(was&&was!==t.status){
+        pop=true;
+        if(t.status==='waiting')toast(`Accepted! You're token #${t.token_number}`);
+        else if(t.status==='called')toast(`#${t.token_number}: it's your turn!`);
+        if(document.hidden&&(t.status==='waiting'||t.status==='called'))document.title=`(#${t.token_number}) LUDUS`;
+      }
+      seen[t.id]=t.status;
+    });
+    paintAcct();paintTok(pop);
+  }catch(e){if(e.status===401||e.status===403){logout();return}}
+  pollT=setTimeout(poll,liveTok()?8000:30000);
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){document.title=document.title.replace(/^\(#\d+\) /,'');poll()}});
+$('acct').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(biz.state!=='ok')return;
+  const err=$('aErr');err.textContent='';
+  const email=$('aEmail').value.trim(),password=$('aPass').value;
+  const name=$('aName').value.trim(),phone=$('aPhone').value.replace(/\D/g,'').slice(-10);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Enter a valid email.';$('aEmail').focus();return}
+  if(mode==='register'){
+    if(name.length<2){err.textContent='Enter your name.';$('aName').focus();return}
+    if(phone.length!==10){err.textContent='Enter a 10-digit mobile number.';$('aPhone').focus();return}
+    if(password.length<8){err.textContent='Password needs 8 or more characters.';$('aPass').focus();return}
+  }else if(!password){err.textContent='Enter your password.';$('aPass').focus();return}
+  const btn=$('aBtn'),label=btn.textContent;btn.disabled=true;btn.textContent='One sec…';
+  try{
+    const res=mode==='register'
+      ?await zl('/customers/register',{method:'POST',body:{name,email,password,phone}})
+      :await zl('/customers/login',{method:'POST',body:{email,password}});
+    sess={token:res.access_token,customer:res.customer};
+    try{localStorage.setItem(SKEY,JSON.stringify(sess))}catch{}
+    $('aPass').value='';
+    toast(`GG, ${res.customer.name.split(' ')[0]}. You're logged in`);
+    paintAcct();poll(false);
+  }catch(x){err.textContent=x.message}
+  finally{btn.disabled=false;btn.textContent=label}
+});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();const ok=$('ok');
+  const say=m=>{ok.textContent=m;ok.classList.add('on')};
+  ok.classList.remove('on');
+  if(!sess||biz.state!=='ok'){paintAcct();return}
+  if(biz.paused){say('LUDUS has paused new tokens right now. Try again in a bit.');return}
+  if(!state.pick.size){say('Pick at least one seat first.');return}
+  if(liveTok()){say('You already have a token open. Check it below.');return}
+  const btn=$('reqBtn');btn.disabled=true;btn.textContent='Sending to LUDUS…';
+  try{
+    await zl('/queue/request',{method:'POST',auth:true,body:{notes:bookingNotes()}});
+    toast('Token requested. Waiting for LUDUS to accept');
+    await poll(false);
+  }catch(x){
+    if(x.status===401||x.status===403){logout();say('Please log in again to request a token.')}
+    else say(x.message);
+    paintAcct();
+  }
+});
+$('zlTok').addEventListener('click',e=>{
+  if(!biz.tokenUrl){e.preventDefault();return}
+  if(!state.pick.size){e.preventDefault();toast('Pick at least one seat first');return}
+  const q=new URLSearchParams({notes:bookingNotes(),source:'LUDUS website'});
+  e.currentTarget.href=`${biz.tokenUrl}${biz.tokenUrl.includes('?')?'&':'?'}${q}`;
+});
+setMode('login');paintAcct();checkBiz();
+prune();
+[0,1].filter(i=>!clash(i)).forEach(i=>state.pick.add(i));
+render();
+
+/* ---------- price now + HUD ---------- */
+const paintNow=()=>{
+  const n=new Date(),d=n.getDay(),h=n.getHours();
+  tween($('nowStd'),rate(d,h,'std'));tween($('nowGta'),rate(d,h,'gta'));
+  $('nowWhen').textContent=`${DAYS[d]}, ${fmt(h)}${h>=OPEN&&h<CLOSE?'':' · we open at 11am'}`;
+  $('nowHint').textContent=isHappy(d,h)?`Happy hours on. Ends 5pm, ${17-h}h from now.`
+    :d>=1&&d<=4&&h<11?'Happy hours start at 11am today.'
+    :d>=1&&d<=3?'Happy hours are back tomorrow, 11am–5pm.'
+    :'Happy hours run Monday to Thursday, 11am–5pm.';
+};
+paintNow();setInterval(paintNow,60000);
+const happyIn=n=>{
+  const d=n.getDay(),h=n.getHours(),m=n.getMinutes();
+  if(isHappy(d,h)){const l=17*60-(h*60+m);return `happy hours <b>on</b> · ends in ${Math.floor(l/60)}h ${pad(l%60)}m`}
+  for(let k=0;k<8;k++){const s=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k,11),sd=s.getDay();
+    if(sd>=1&&sd<=4&&s>n){const ms=Math.round((s-n)/60000),dd=Math.floor(ms/1440),hh=Math.floor(ms%1440/60);return `happy hours in <b>${dd?dd+'d ':''}${hh}h ${pad(ms%60)}m</b>`}}
+  return '';
+};
+const hud=()=>{const n=new Date(),d=n.getDay(),h=n.getHours();
+  $('hClock').textContent=`${DAYS[d].slice(0,3)} ${pad(h)}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  $('hStd').textContent=inr(rate(d,h,'std'));$('hGta').textContent=inr(rate(d,h,'gta'));
+  $('hHappy').innerHTML=happyIn(n);$('hFree').textContent=[0,1,2,3].filter(freeNow).length;};
+hud();setInterval(hud,1000);
+
+/* ---------- typing headline ---------- */
+const words=['Never a crowd.','Bean bag or sofa?','Happy hours till 5.','Bring the squad.'];
+if(!calm){const el=$('typed');let wi=0,ci=words[0].length,del=true;
+  const tick=()=>{if(del){ci--;if(ci<=0){del=false;wi=(wi+1)%words.length}}else{ci++;if(ci>=words[wi].length){del=true;el.textContent=words[wi];setTimeout(tick,2200);return}}
+    el.textContent=words[wi].slice(0,ci);setTimeout(tick,del?30:68)};
+  setTimeout(tick,2600)}
+
+/* ---------- marquee ---------- */
+const mq=['GTA 6','<i>✦</i>','Valorant','<i>✦</i>','CS2','<i>✦</i>','2 bean bags','<i>✦</i>','2 sofas','<i>✦</i>','₹80/hr Mon–Thu 11–5','<i>✦</i>','4 PCs only','<i>✦</i>','Snacks to your desk','<i>✦</i>'];
+$('marq').innerHTML=(mq.map(s=>`<span>${s}</span>`).join('')).repeat(2);
+
+/* ---------- games ---------- */
+const games=[['Open world','GTA 6','gta'],['Shooter','Valorant'],['Shooter','Counter-Strike 2'],['Battle royale','Fortnite'],['Battle royale','PUBG: Battlegrounds'],['MOBA','Dota 2'],['Shooter','Apex Legends'],['Football','EA Sports FC 25'],['Racing','Forza Horizon 5'],['Open world','Minecraft'],['Co-op','It Takes Two'],['Party','Rocket League']];
+const gcats=['All',...new Set(games.map(g=>g[0]))];let gcat='All';
+const drawGames=()=>{
+  $('gchips').innerHTML=gcats.map(c=>`<button type="button" class="chip${c===gcat?' on':''}" data-c="${c}" aria-pressed="${c===gcat}">${c}<i>${c==='All'?games.length:games.filter(g=>g[0]===c).length}</i></button>`).join('');
+  $('glist').innerHTML=games.filter(g=>gcat==='All'||g[0]===gcat).map((g,i)=>`<div class="game in${g[2]?' gta':''}" style="animation-delay:${i*30}ms"><span>${g[0]}${g[2]?' · ₹100 happy / ₹140 regular':' · standard'}</span><b>${g[1]}</b></div>`).join('');
+};
+$('gchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){gcat=b.dataset.c;drawGames()}});
+drawGames();
+
+/* ---------- snacks + faq ---------- */
+const menu={'hot and quick':[['Masala Maggi',79],['Peri peri fries',99],['Cheese garlic bread',119],['Veg club sandwich',139]],'to sip':[['Cold coffee',89],['Hot chocolate',99],['Fresh lime soda',59],['Oreo shake',129]]};
+$('menu').innerHTML=Object.entries(menu).map(([k,v])=>`<h4>// ${k}</h4>`+v.map(i=>`<div>${i[0]}<span></span><b>${inr(i[1])}</b></div>`).join('')).join('');
+const faq=[
+  ['Bean bag or sofa, which should I pick?','Walk in: bean bags (PC 1, PC 2) on your left, sofas (PC 3, PC 4) on your right. Same price, so pick what feels comfiest.'],
+  ['Per person or per PC?','Per person, per hour. Two friends on standard games for 2 hours in happy hours pay ₹80 × 2 × 2 = ₹320.'],
+  ['What if my session runs past 5pm?','Each hour is charged at its own rate, so the hours before 5pm stay at happy-hour price.'],
+  ['Can we book all four PCs?','Yes. Book all 4 and the room is yours. Message us on WhatsApp for birthdays.'],
+  ['Can I bring my own keyboard, mouse or headset?','Yes, every PC has free USB ports.'],
+  ['Walk-ins?','Welcome when a PC is free. With only four, booking is safer. We hold your seat 15 minutes past your start.']
+];
+$('faq').innerHTML=faq.map((f,i)=>`<details${i===0?' open':''}><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
+
+/* ---------- hero monitors: hover for seat, click to claim ---------- */
+const scr=[...document.querySelectorAll('.scene rect[width="156"]')],stip=$('stip');
+scr.forEach((r,i)=>{
+  const p=PCS[i];r.classList.add('hs');if(!freeNow(i))r.classList.add('dim');
+  r.addEventListener('pointerenter',()=>{const rr=r.getBoundingClientRect(),hb=r.closest('header').getBoundingClientRect();
+    stip.textContent=`${p.id} · ${p.seat.toLowerCase()} · ${freeNow(i)?'free now, click':'in use now'}`;stip.style.left=rr.left-hb.left+rr.width/2+'px';stip.style.top=rr.top-hb.top+'px';stip.classList.add('on')});
+  r.addEventListener('pointerleave',()=>stip.classList.remove('on'));
+  r.addEventListener('click',()=>{if(!state.pick.has(i))toggle(i);$('book').scrollIntoView({behavior:calm?'auto':'smooth'})});
+});
+
+/* ---------- glow, magnetic buttons, progress, nav spy ---------- */
+document.addEventListener('pointermove',e=>{
+  const t=e.target;if(!t.closest)return;
+  const g=t.closest('.glow');if(g){const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')}
+  if(!fine||calm)return;
+  const b=t.closest('.btn');if(b){const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.12}px,${(e.clientY-r.top-r.height/2)*.2}px)`}
+},{passive:true});
+document.addEventListener('pointerout',e=>{const b=e.target.closest?.('.btn');if(b&&!b.contains(e.relatedTarget))b.style.transform=''});
+const prog=$('prog');
+const onScroll=()=>{const h=document.documentElement;prog.style.setProperty('--p',h.scrollTop/((h.scrollHeight-h.clientHeight)||1))};
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+const navLinks=[...document.querySelectorAll('.links a')];
+const spy=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)navLinks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+['rates','book','games','snacks','visit'].forEach(id=>spy.observe($(id)));
+}
+</script>
+</body>
+</html>
