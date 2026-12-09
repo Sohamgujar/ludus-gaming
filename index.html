@@ -77,10 +77,10 @@ nav .btn{min-height:42px;padding:0 18px;box-shadow:none}
 .stip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font:500 12px "JetBrains Mono",monospace;padding:6px 10px;border-radius:4px;transform:translate(-50%,-130%);opacity:0;transition:opacity .15s;white-space:nowrap;z-index:5}
 .stip.on{opacity:1}
 /* marquee */
-.marq{background:var(--cob);color:var(--paper);overflow:hidden;border-block:2px solid var(--ink)}
+.marq{background:var(--tang);color:var(--ink);overflow:hidden;border-block:2px solid var(--ink)}
 .marq div{display:flex;width:max-content;font:900 28px/1 "Big Shoulders Display",sans-serif;padding:14px 0;gap:0}
 .marq span{padding:0 22px;white-space:nowrap}
-.marq i{color:var(--tang);font-style:normal}
+.marq i{color:var(--paper);font-style:normal}
 .marq:hover div{animation-play-state:paused}
 /* rates */
 .flyer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:36px;border:2px solid var(--ink)}
@@ -369,6 +369,13 @@ input[type=text],input[type=tel]{font:16px "Instrument Sans",sans-serif;min-heig
 .game.gta .rate{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .game.gta .rate span{padding:6px 10px;border-radius:4px;background:rgba(0,0,0,.45);font:700 13px "JetBrains Mono",monospace}
 .game.gta .rate span:first-child{background:var(--tang);color:var(--ink)}
+.game .cv{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit}
+.game .cv img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.game .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,9,8,.55) 0%,rgba(10,9,8,0) 28%,rgba(10,9,8,.35) 48%,rgba(10,9,8,.9) 72%,rgba(10,9,8,.96) 100%)}
+.game .cv.logo img{object-fit:contain;padding:46px 18% 62%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+.game .cv.logo img[src*="fortnite"]{filter:invert(1) drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+.game .cv.logo::after{background:linear-gradient(180deg,transparent 55%,rgba(10,9,8,.6))}
+.game:hover .cv img,.game:focus-visible .cv img{transform:scale(1.07)}
 .game.in{animation:tilein .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes tilein{from{opacity:0;transform:translateY(18px) scale(.96)}}
 @media(max-width:600px){.game.gta{grid-column:1/-1;grid-row:auto;min-height:260px}.games{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.game{min-height:150px;padding:12px}.game b{font-size:24px}}
@@ -545,7 +552,7 @@ body.atdoor .hud,body.atdoor nav{opacity:0;pointer-events:none}
 </div>
 <nav><i class="prog" id="prog"></i><div class="wrap">
   <a class="mark" href="#top" aria-label="LUDUS Gaming Lounge home"><b>LUDUS</b><span>GAMING LOUNGE</span></a>
-  <div class="links"><a href="#rates">Rates</a><a href="#book">Book a PS5</a><a href="#games">Games</a><a href="#snacks">Snacks</a><a href="#visit">Visit</a></div>
+  <div class="links"><a href="#rates">Rates</a><a href="#book">Book a PS5</a><a href="#games">Games</a><a href="#faqs">FAQ</a><a href="#visit">Visit</a></div>
   <a class="navacct" id="navAcct" href="#book">Log in</a>
   <a class="btn t" href="#book">Book now</a>
 </div></nav>
@@ -688,11 +695,8 @@ body.atdoor .hud,body.atdoor nav{opacity:0;pointer-events:none}
   <div class="games" id="glist"></div>
 </div></section>
 
-<section class="band" id="snacks"><div class="wrap">
-  <div class="split">
-    <div class="menu"><h2>Snacks to your desk.</h2><div id="menu"></div></div>
-    <div><h2>Good to know.</h2><div id="faq" style="margin-top:14px"></div></div>
-  </div>
+<section class="band" id="faqs"><div class="wrap">
+  <div style="max-width:760px"><h2>Good to know.</h2><div id="faq" style="margin-top:14px"></div></div>
 </div></section>
 
 <section class="band visit" id="visit"><div class="wrap">
@@ -1192,20 +1196,20 @@ const mq=['GTA 6','<i>✦</i>','Valorant','<i>✦</i>','EA FC 25','<i>✦</i>','
 $('marq').innerHTML=(mq.map(s=>`<span>${s}</span>`).join('')).repeat(2);
 
 /* ---------- games ---------- */
+const LOGO=new Set(['valorant','fortnite','minecraft']);
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const games=[['Open world','GTA 6','gta'],['Shooter','Valorant'],['Shooter','Call of Duty: Black Ops 6'],['Battle royale','Fortnite'],['Battle royale','PUBG: Battlegrounds'],['Fighting','Tekken 8'],['Shooter','Apex Legends'],['Football','EA Sports FC 25'],['Racing','Forza Horizon 5'],['Open world','Minecraft'],['Co-op','It Takes Two'],['Party','Rocket League']];
 const HUE={'Open world':22,'Shooter':228,'Battle royale':245,'Fighting':14,'Football':200,'Racing':232,'Co-op':30,'Party':215};
 const psClock=()=>{const d=new Date();$('psClock').textContent=(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+' '+(d.getHours()<12?'AM':'PM')};psClock();setInterval(psClock,20000);
 const gcats=['All',...new Set(games.map(g=>g[0]))];let gcat='All';
 const drawGames=()=>{
   $('gchips').innerHTML=gcats.map(c=>`<button type="button" class="chip${c===gcat?' on':''}" data-c="${c}" aria-pressed="${c===gcat}">${c}<i>${c==='All'?games.length:games.filter(g=>g[0]===c).length}</i></button>`).join('');
-  $('glist').innerHTML=games.filter(g=>gcat==='All'||g[0]===gcat).map((g,i)=>`<div class="game in${g[2]?' gta':''}" tabindex="0" style="--h:${HUE[g[0]]??220};animation-delay:${i*45}ms"><div class="top"><span class="cat">${g[0]}</span><span class="ps5">PS5</span></div><div><b>${g[1]}</b>${g[2]?'<div class="rate"><span>₹100/hr happy hours</span><span>₹140/hr regular</span></div><em>Its own rate, every other game is standard</em>':'<em>Standard rate · ₹80–100/hr</em>'}</div></div>`).join('');
+  $('glist').innerHTML=games.filter(g=>gcat==='All'||g[0]===gcat).map((g,i)=>`<div class="game in${g[2]?' gta':''}" tabindex="0" style="--h:${HUE[g[0]]??220};animation-delay:${i*45}ms"><span class="cv${LOGO.has(slug(g[1]))?' logo':''}"><img src="assets/covers/${slug(g[1])}.webp" alt="" loading="lazy" onerror="this.parentNode.remove()"></span><div class="top"><span class="cat">${g[0]}</span><span class="ps5">PS5</span></div><div><b>${g[1]}</b>${g[2]?'<div class="rate"><span>₹100/hr happy hours</span><span>₹140/hr regular</span></div><em>Its own rate, every other game is standard</em>':'<em>Standard rate · ₹80–100/hr</em>'}</div></div>`).join('');
 };
 $('gchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){gcat=b.dataset.c;drawGames()}});
 drawGames();
 
 /* ---------- snacks + faq ---------- */
-const menu={'hot and quick':[['Masala Maggi',79],['Peri peri fries',99],['Cheese garlic bread',119],['Veg club sandwich',139]],'to sip':[['Cold coffee',89],['Hot chocolate',99],['Fresh lime soda',59],['Oreo shake',129]]};
-$('menu').innerHTML=Object.entries(menu).map(([k,v])=>`<h4>// ${k}</h4>`+v.map(i=>`<div>${i[0]}<span></span><b>${inr(i[1])}</b></div>`).join('')).join('');
 const faq=[
   ['Bean bag or sofa, which should I pick?','Walk in: bean bags (PS 1, PS 2) on your left, sofas (PS 3, PS 4) on your right. Same price, so pick what feels comfiest.'],
   ['Per person or per PS5?','Per person, per hour. Two friends on standard games for 2 hours in happy hours pay ₹80 × 2 × 2 = ₹320.'],
@@ -1348,7 +1352,7 @@ const onScroll=()=>{const h=document.documentElement;prog.style.setProperty('--p
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 const navLinks=[...document.querySelectorAll('.links a')];
 const spy=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)navLinks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
-['rates','book','games','snacks','visit'].forEach(id=>spy.observe($(id)));
+['rates','book','games','faqs','visit'].forEach(id=>spy.observe($(id)));
 }
 </script>
 </body>

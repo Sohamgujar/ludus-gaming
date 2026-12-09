@@ -10,7 +10,7 @@ It is a single static page, `index.html`, with its photos in `assets/`:
   The camera moves up to it and shows the view from that seat.
 - **Pick your seat:** the real room from three cameras (door, top, corner). Tap a seat to
   zoom in and claim it; the top camera lights your screen and draws the path from the door.
-- Rates with live happy hours, an hour-by-hour timeline, games on the PS5s, snacks and visit info.
+- Rates with live happy hours, an hour-by-hour timeline, games on the PS5s with their covers, FAQ and visit info.
 
 ## Bookings go through ZeroLeak
 
