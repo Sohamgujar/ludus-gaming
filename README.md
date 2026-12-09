@@ -1,8 +1,16 @@
 # LUDUS Gaming Lounge
 
-Website for LUDUS Gaming Lounge: rates, a floor-plan seat picker for the 4 PCs
-(PC 1–2 on bean bags along the left wall, PC 3–4 on sofas on the right), games,
-snacks and visit info. It is a single static page: `index.html`.
+Website for LUDUS Gaming Lounge, a room with 4 PS5 stations: PS 1–2 on bean bags along
+the left wall, PS 3–4 on leather sofas on the right, each with a big wall screen and a low
+table for the PS5 and snacks.
+
+It is a single static page, `index.html`, with its photos in `assets/`:
+
+- **Walk in:** the door opens, you scroll to walk into the room, look around and pick a screen.
+  The camera moves up to it and shows the view from that seat.
+- **Pick your seat:** the real room from three cameras (door, top, corner). Tap a seat to
+  zoom in and claim it; the top camera lights your screen and draws the path from the door.
+- Rates with live happy hours, an hour-by-hour timeline, games on the PS5s, snacks and visit info.
 
 ## Bookings go through ZeroLeak
 
@@ -24,4 +32,4 @@ What customers see then:
 The ZeroLeak backend address is set at the top of the ZeroLeak section of the script
 (`ZL.api`).
 
-Seat availability on the floor plan is sample data; the real token comes from ZeroLeak.
+Seat availability shown on the page is sample data; the real token comes from ZeroLeak.
